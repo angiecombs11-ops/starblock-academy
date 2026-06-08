@@ -706,6 +706,7 @@ class MissionScene extends Phaser.Scene {
     this.blocks = new Map();
     this.targets = new Map();
     this.targetZones = new Map();
+    this.selectedBlock = undefined;
   }
 
   create() {
@@ -717,6 +718,7 @@ class MissionScene extends Phaser.Scene {
       this.ship.setPosition(dragX - 82, dragY - 42);
     });
     this.input.on("dragend", (_pointer, block) => this.endTow(block));
+    this.input.on("pointerdown", (pointer) => this.handleTap(pointer));
     this.game.events.on("ui-action", (action) => {
       if (action.type === "chooseMission") {
         chooseMission(action.missionId);
@@ -752,6 +754,7 @@ class MissionScene extends Phaser.Scene {
     this.blocks.clear();
     this.targets.clear();
     this.targetZones.clear();
+    this.selectedBlock = undefined;
     const mission = getActiveMission();
     const { width, height } = this.scale;
     this.drawBackground(width, height);
@@ -890,6 +893,39 @@ class MissionScene extends Phaser.Scene {
     this.blocks.set(block.id, view);
   }
 
+  handleTap(pointer) {
+    const tappedBlock = this.findTappedBlock(pointer.x, pointer.y);
+    if (tappedBlock && tappedBlock.input?.enabled) {
+      this.selectBlock(tappedBlock);
+      return;
+    }
+    if (!this.selectedBlock) return;
+    const targetId = this.findDropTarget(pointer.x, pointer.y);
+    if (!targetId) return;
+    this.placeSelectedBlock(targetId);
+  }
+
+  findTappedBlock(x, y) {
+    for (const block of Array.from(this.blocks.values()).reverse()) {
+      if (!block.input?.enabled) continue;
+      const bounds = block.getBounds();
+      if (Phaser.Geom.Rectangle.Contains(bounds, x, y)) return block;
+    }
+    return undefined;
+  }
+
+  selectBlock(block) {
+    if (this.selectedBlock && this.selectedBlock !== block) {
+      this.selectedBlock.setScale(1);
+    }
+    this.selectedBlock = block;
+    block.setDepth(20);
+    this.tweens.add({ targets: block, scale: 1.12, duration: 120 });
+    state.coachLine = "Now tap the place where this block belongs.";
+    this.refreshHud();
+    document.querySelector("#game-wrap")?.scrollIntoView({ block: "start" });
+  }
+
   restoreSolvedBlockViews() {
     this.blocks.forEach((block) => {
       const targetId = state.solvedBlockTargets[block.blockId];
@@ -913,12 +949,20 @@ class MissionScene extends Phaser.Scene {
       this.returnBlock(block);
       return;
     }
+    this.selectedBlock = block;
+    this.placeSelectedBlock(targetId);
+  }
+
+  placeSelectedBlock(targetId) {
+    const block = this.selectedBlock;
+    if (!block) return;
     const result = tryPlaceBlock(block.blockId, targetId);
     if (result.status === "accepted") {
       const zone = this.targetZones.get(result.target.id);
       this.tweens.add({ targets: block, x: zone.x, y: zone.y, scale: 0.82, duration: 180, ease: "Back.easeOut" });
       block.disableInteractive();
       this.sparkle(zone.x, zone.y);
+      this.selectedBlock = undefined;
     } else {
       this.returnBlock(block);
       this.cameras.main.shake(120, 0.004);
