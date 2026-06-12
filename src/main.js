@@ -700,6 +700,18 @@ function getCelebration(level) {
   };
 }
 
+function scrollToNewMissionInstructions() {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (window.matchMedia("(max-width: 820px)").matches) {
+        window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+      } else {
+        document.querySelector("#game-wrap")?.scrollIntoView({ block: "start" });
+      }
+    });
+  });
+}
+
 class MissionScene extends Phaser.Scene {
   constructor() {
     super("MissionScene");
@@ -707,6 +719,10 @@ class MissionScene extends Phaser.Scene {
     this.targets = new Map();
     this.targetZones = new Map();
     this.selectedBlock = undefined;
+  }
+
+  preload() {
+    this.load.image("razor-crest", "./assets/ships/razor-crest-game.png");
   }
 
   create() {
@@ -734,12 +750,12 @@ class MissionScene extends Phaser.Scene {
       if (action.type === "nextLevel") {
         goToNextLevel();
         this.drawScene();
-        document.querySelector("#game-wrap")?.scrollIntoView({ block: "start" });
+        scrollToNewMissionInstructions();
       }
       if (action.type === "morePractice") {
         startCurrentGradePracticeSet();
         this.drawScene();
-        document.querySelector("#game-wrap")?.scrollIntoView({ block: "start" });
+        scrollToNewMissionInstructions();
       }
       if (action.type === "hint" || action.type === "readAloud") {
         requestHint();
@@ -798,20 +814,12 @@ class MissionScene extends Phaser.Scene {
 
   createShip(x, y) {
     const ship = this.add.container(x, y);
-    const body = this.add.graphics();
-    body.fillStyle(0xfefae0, 1);
-    body.fillTriangle(54, 0, -42, -30, -34, 30);
-    body.fillStyle(0x00b4d8, 1);
-    body.fillEllipse(-10, 0, 54, 42);
-    body.fillStyle(0xff006e, 1);
-    body.fillTriangle(-38, -22, -74, -40, -48, -4);
-    body.fillTriangle(-38, 22, -74, 40, -48, 4);
-    body.fillStyle(0xffd166, 1);
-    body.fillCircle(8, 0, 12);
+    const sprite = this.add.image(0, 0, "razor-crest");
+    sprite.setDisplaySize(188, 88);
     const beam = this.add.graphics();
     beam.lineStyle(4, 0x9bf6ff, 0.28);
-    beam.lineBetween(52, 0, 130, 42);
-    ship.add([beam, body]);
+    beam.lineBetween(80, 8, 142, 42);
+    ship.add([beam, sprite]);
     return ship;
   }
 

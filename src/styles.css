@@ -78,8 +78,9 @@ input {
   height: 58px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 58% 44%, #ffd166 0 9px, transparent 10px),
-    conic-gradient(from 0.75turn, #ff5d8f, #4cc9f0, #f8fbff, #ff5d8f);
+    url("../assets/ships/razor-crest-game.png") center / 86% auto no-repeat,
+    radial-gradient(circle, rgba(76, 201, 240, 0.32), rgba(5, 18, 34, 0.96) 68%);
+  border: 1px solid rgba(180, 224, 255, 0.45);
   box-shadow: 0 0 24px rgba(76, 201, 240, 0.38);
 }
 
